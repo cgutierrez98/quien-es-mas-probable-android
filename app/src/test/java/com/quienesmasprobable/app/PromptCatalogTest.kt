@@ -9,12 +9,12 @@ import org.junit.Test
 class PromptCatalogTest {
 
     @Test
-    fun everyDeckHasAtLeast90Prompts() {
+    fun everyDeckHasAtLeast120Prompts() {
         DeckId.entries.forEach { deck ->
             val count = PromptCatalog.promptsFor(deck).size
-            assertTrue("Deck ${deck.name} has only $count prompts", count >= 90)
+            assertTrue("Deck ${deck.name} has only $count prompts", count >= 120)
         }
-        assertTrue(PromptCatalog.promptsFor(DeckId.PICANTE).size >= 150)
+        assertTrue(PromptCatalog.promptsFor(DeckId.PICANTE).size >= 180)
     }
 
     @Test
