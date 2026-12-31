@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quienesmasprobable.app.ui.GameViewModel
 import com.quienesmasprobable.app.ui.components.SettingsSheet
+import com.quienesmasprobable.app.ui.components.UpdateDialog
 import com.quienesmasprobable.app.ui.navigation.AppScreen
 import com.quienesmasprobable.app.ui.screens.GameScreen
 import com.quienesmasprobable.app.ui.screens.HomeScreen
@@ -98,9 +99,24 @@ class MainActivity : ComponentActivity() {
                 if (uiState.showSettingsSheet) {
                     SettingsSheet(
                         settings = uiState.settings,
+                        appVersionName = uiState.appVersionName,
+                        updateStatus = uiState.updateStatus,
                         onUpdateSettings = vm::updateSettings,
+                        onCheckForUpdates = { vm.checkForUpdates(manual = true) },
                         onResetProgress = vm::resetAllProgress,
                         onDismiss = vm::closeSettings
+                    )
+                }
+
+                if (uiState.showUpdateDialog) {
+                    UpdateDialog(
+                        status = uiState.updateStatus,
+                        currentVersion = uiState.appVersionName,
+                        canInstallPackages = vm.canRequestPackageInstalls(),
+                        onStartDownload = vm::startUpdateDownload,
+                        onInstallNow = vm::installDownloadedUpdate,
+                        onOpenInstallPermission = vm::openInstallPermissionSettings,
+                        onDismiss = vm::dismissUpdateDialog
                     )
                 }
             }

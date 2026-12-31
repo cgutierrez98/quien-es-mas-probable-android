@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.quienesmasprobable.app.BuildConfig
 import com.quienesmasprobable.app.data.ActiveSession
 import com.quienesmasprobable.app.data.DeckId
 import com.quienesmasprobable.app.data.LibraryState
@@ -15,6 +16,8 @@ import com.quienesmasprobable.app.data.UserSettings
 import com.quienesmasprobable.app.domain.DeckEngine
 import com.quienesmasprobable.app.feedback.FeedbackManager
 import com.quienesmasprobable.app.ui.navigation.AppScreen
+import com.quienesmasprobable.app.update.GitHubUpdateManager
+import com.quienesmasprobable.app.update.UpdateStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +36,10 @@ data class AppUiState(
     val customPrompts: List<PromptCard> = emptyList(),
     val session: ActiveSession? = null,
     val countdownValue: Int? = null, // 3, 2, 1, 0 (GO)
-    val showSettingsSheet: Boolean = false
+    val showSettingsSheet: Boolean = false,
+    val updateStatus: UpdateStatus = UpdateStatus.Idle,
+    val showUpdateDialog: Boolean = false,
+    val appVersionName: String = BuildConfig.VERSION_NAME
 ) {
     val library: LibraryState
         get() {
@@ -50,6 +56,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = LocalGameRepository(application)
     private val feedback = FeedbackManager(application)
+    private val updateManager = GitHubUpdateManager(application)
     private val engine = DeckEngine()
 
     private val _uiState = MutableStateFlow(AppUiState())
@@ -71,6 +78,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             deckProgress = computeDeckProgress(customPrompts),
             mixSelectedDecks = setOf(DeckId.CLASICO, DeckId.FIESTA)
         )
+
+        checkForUpdates(manual = false)
     }
 
     private fun computeDeckProgress(customPrompts: List<PromptCard>): Map<DeckId, Pair<Int, Int>> {
@@ -382,6 +391,97 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         repository.clearAllProgress()
         feedback.onDeckCompleted()
         _uiState.update { it.copy(deckProgress = computeDeckProgress(it.customPrompts)) }
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (_uiState.value.updateStatus is UpdateStatus.Checking ||
+            _uiState.value.updateStatus is UpdateStatus.Downloading
+        ) return
+
+        if (manual) {
+            feedback.onTap()
+            _uiState.update { it.copy(updateStatus = UpdateStatus.Checking) }
+        }
+
+        viewModelScope.launch {
+            val result = updateManager.checkLatestRelease(BuildConfig.VERSION_NAME)
+            result.onSuccess { release ->
+                if (release != null) {
+                    _uiState.update {
+                        it.copy(
+                            updateStatus = UpdateStatus.Available(release),
+                            showUpdateDialog = true
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            updateStatus = if (manual) UpdateStatus.UpToDate else UpdateStatus.Idle
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        updateStatus = if (manual) {
+                            UpdateStatus.Error(err.message ?: "No se pudo conectar con GitHub")
+                        } else {
+                            UpdateStatus.Idle
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    fun startUpdateDownload() {
+        val current = _uiState.value.updateStatus
+        val release = (current as? UpdateStatus.Available)?.release ?: return
+        feedback.onTap()
+        _uiState.update { it.copy(updateStatus = UpdateStatus.Downloading(release, 0f)) }
+
+        viewModelScope.launch {
+            val result = updateManager.downloadApk(release) { progress ->
+                _uiState.update { it.copy(updateStatus = UpdateStatus.Downloading(release, progress)) }
+            }
+            result.onSuccess { file ->
+                _uiState.update {
+                    it.copy(
+                        updateStatus = UpdateStatus.ReadyToInstall(release, file),
+                        showUpdateDialog = true
+                    )
+                }
+                if (updateManager.canRequestPackageInstalls()) {
+                    updateManager.launchInstaller(file)
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        updateStatus = UpdateStatus.Error(err.message ?: "Error al descargar la actualización"),
+                        showUpdateDialog = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun installDownloadedUpdate() {
+        val ready = _uiState.value.updateStatus as? UpdateStatus.ReadyToInstall ?: return
+        if (updateManager.canRequestPackageInstalls()) {
+            updateManager.launchInstaller(ready.apkFile)
+        } else {
+            updateManager.openInstallPermissionSettings()
+        }
+    }
+
+    fun canRequestPackageInstalls(): Boolean = updateManager.canRequestPackageInstalls()
+
+    fun openInstallPermissionSettings() {
+        updateManager.openInstallPermissionSettings()
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = false) }
     }
 
     fun addCustomPrompt(deckId: DeckId, rawText: String) {

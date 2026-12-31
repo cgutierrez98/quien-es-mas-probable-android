@@ -26,6 +26,7 @@ Puedes descargar la última versión lista para instalar desde la sección [**Re
 - **Cuenta atrás integrada (3, 2, 1… ¡A señalar!):** anillo animado con vibración y tonos sintetizados sutiles (manual o automática en cada carta).
 - **Sin repeticiones:** el progreso de cada mazo se guarda en local hasta agotarlo.
 - **Favoritas y frases propias:** guarda tus tarjetas preferidas y crea/edita tus propias bromas internas.
+- **Autoactualización desde GitHub:** comprueba automáticamente si hay una nueva versión en GitHub Releases, muestra las notas y descarga/instala el APK desde la propia app (también disponible manualmente en **Ajustes → Buscar actualizaciones**).
 
 ## 🛠️ Compilar en local
 

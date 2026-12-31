@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,12 +43,16 @@ import com.quienesmasprobable.app.ui.theme.BrandPrimary
 import com.quienesmasprobable.app.ui.theme.DividerSubtle
 import com.quienesmasprobable.app.ui.theme.MidnightSurface
 import com.quienesmasprobable.app.ui.theme.MutedText
+import com.quienesmasprobable.app.update.UpdateStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
     settings: UserSettings,
+    appVersionName: String,
+    updateStatus: UpdateStatus,
     onUpdateSettings: ((UserSettings) -> UserSettings) -> Unit,
+    onCheckForUpdates: () -> Unit,
     onResetProgress: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -112,6 +119,49 @@ fun SettingsSheet(
                 modifier = Modifier.padding(vertical = 8.dp),
                 color = DividerSubtle
             )
+
+            OutlinedButton(
+                onClick = onCheckForUpdates,
+                enabled = updateStatus !is UpdateStatus.Checking && updateStatus !is UpdateStatus.Downloading,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+            ) {
+                if (updateStatus is UpdateStatus.Checking) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(end = 10.dp)
+                            .size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = BrandPrimary
+                    )
+                    Text("Comprobando actualizaciones…")
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = BrandPrimary,
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                    Text(
+                        text = when (updateStatus) {
+                            UpdateStatus.UpToDate -> "Ya tienes la última versión (v$appVersionName)"
+                            is UpdateStatus.Available -> "Actualizar a ${updateStatus.release.tagName}"
+                            is UpdateStatus.Error -> "Reintentar búsqueda (v$appVersionName)"
+                            else -> "Buscar actualizaciones (v$appVersionName)"
+                        }
+                    )
+                }
+            }
+
+            if (updateStatus is UpdateStatus.Error) {
+                Text(
+                    text = updateStatus.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFFB7185),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
 
             OutlinedButton(
                 onClick = {
