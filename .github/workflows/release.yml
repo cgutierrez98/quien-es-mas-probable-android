@@ -96,7 +96,7 @@ jobs:
             Descarga el archivo **`.apk`** adjunto abajo e instálalo en tu móvil Android (puede que necesites permitir «instalar apps desconocidas» para tu navegador).
 
             ## Qué incluye esta versión
-            - 7 mazos temáticos + modo **Mezcla** (**315 frases** originales en español).
+            - 7 mazos temáticos + modo **Mezcla** (**630+ frases** originales en español).
             - Tarjetas deslizables con animaciones fluidas, cuenta atrás **3-2-1**, vibración háptica y sonidos sutiles.
             - Favoritas, creación/edición de frases propias y guardado de progreso **100 % offline**.
           files: app/build/outputs/apk/release/*.apk

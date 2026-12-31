@@ -13,14 +13,14 @@ Puedes descargar la última versión lista para instalar desde la sección [**Re
 
 ## ✨ Características
 
-- **7 mazos temáticos (315 frases originales en español):**
-  - 🎯 **Clásico** (45 frases)
-  - 🎉 **Fiesta** (45 frases)
-  - 🔥 **Picante +18** (45 frases — activable/ocultable desde Ajustes)
-  - 💘 **Parejas** (45 frases)
-  - 🏡 **Familia** (45 frases)
-  - 🤯 **Locura** (45 frases)
-  - 💼 **Curro y clase** (45 frases)
+- **7 mazos temáticos (630+ frases originales en español):**
+  - 🎯 **Clásico** (90 frases)
+  - 🎉 **Fiesta** (90 frases)
+  - 🔥 **Picante +18** (90 frases — activable/ocultable desde Ajustes)
+  - 💘 **Parejas** (90 frases)
+  - 🏡 **Familia** (90 frases)
+  - 🤯 **Locura** (90 frases)
+  - 💼 **Curro y clase** (90 frases)
 - **Modo Mezcla:** combina varios mazos en una sola partida.
 - **Experiencia de tarjeta pulida:** gestos de deslizamiento con física real, pila visual de tarjetas, botón para volver a la anterior y tipografía grande para leer en voz alta.
 - **Cuenta atrás integrada (3, 2, 1… ¡A señalar!):** anillo animado con vibración y tonos sintetizados sutiles (manual o automática en cada carta).
