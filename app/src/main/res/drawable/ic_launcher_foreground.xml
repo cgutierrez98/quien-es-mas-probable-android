@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Back tilted card -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-10">
+        <path
+            android:fillColor="#88FFFFFF"
+            android:pathData="M34,26L74,26A6,6 0 0,1 80,32L80,76A6,6 0 0,1 74,82L34,82A6,6 0 0,1 28,76L28,32A6,6 0 0,1 34,26Z" />
+    </group>
+    <!-- Front card -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="4">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M35,25L73,25A7,7 0 0,1 80,32L80,76A7,7 0 0,1 73,83L35,83A7,7 0 0,1 28,76L28,32A7,7 0 0,1 35,25Z" />
+        <!-- Question mark -->
+        <path
+            android:fillColor="#FF5B21B6"
+            android:pathData="M53.5,39C48.2,39 44.3,42.3 44.1,47.4L49.4,47.4C49.6,44.8 51.2,43.3 53.5,43.3C55.9,43.3 57.5,44.7 57.5,46.8C57.5,48.6 56.5,49.8 54.4,51.1C51.6,52.8 50.6,54.6 50.7,58.1L55.6,58.1C55.6,55.8 56.4,54.6 58.6,53.2C61.5,51.3 63.1,49.2 63.1,46.3C63.1,41.8 59.3,39 53.5,39Z" />
+        <path
+            android:fillColor="#FFEC4899"
+            android:pathData="M53.2,62.3m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0" />
+    </group>
+</vector>
