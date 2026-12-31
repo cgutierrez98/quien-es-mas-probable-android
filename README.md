@@ -13,10 +13,10 @@ Puedes descargar la última versión lista para instalar desde la sección [**Re
 
 ## ✨ Características
 
-- **7 mazos temáticos (630+ frases originales en español):**
+- **7 mazos temáticos (690 frases originales en español):**
   - 🎯 **Clásico** (90 frases)
   - 🎉 **Fiesta** (90 frases)
-  - 🔥 **Picante +18** (90 frases — activable/ocultable desde Ajustes)
+  - 🔥 **Picante +18** (150 frases — activable/ocultable desde Ajustes)
   - 💘 **Parejas** (90 frases)
   - 🏡 **Familia** (90 frases)
   - 🤯 **Locura** (90 frases)

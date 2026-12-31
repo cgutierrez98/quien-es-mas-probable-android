@@ -31,7 +31,7 @@ sealed interface UpdateStatus {
     data class Available(val release: ReleaseInfo) : UpdateStatus
     data class Downloading(val release: ReleaseInfo, val progress: Float) : UpdateStatus
     data class ReadyToInstall(val release: ReleaseInfo, val apkFile: File) : UpdateStatus
-    data class Error(val message: String) : UpdateStatus
+    data class Error(val message: String, val release: ReleaseInfo? = null) : UpdateStatus
 }
 
 object VersionComparator {
@@ -65,14 +65,13 @@ class GitHubUpdateManager(private val context: Context) {
     suspend fun checkLatestRelease(currentVersion: String): Result<ReleaseInfo?> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = URL(LATEST_RELEASE_URL)
-                val connection = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 8000
-                    readTimeout = 8000
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "QuienEsMasProbable-Android/$currentVersion")
-                }
+                val connection = openWithRedirects(
+                    urlString = LATEST_RELEASE_URL,
+                    accept = "application/vnd.github+json",
+                    userAgent = "QuienEsMasProbable-Android/$currentVersion",
+                    connectTimeoutMs = 10000,
+                    readTimeoutMs = 10000
+                )
 
                 try {
                     val code = connection.responseCode
@@ -134,19 +133,18 @@ class GitHubUpdateManager(private val context: Context) {
         runCatching {
             val updatesDir = File(context.cacheDir, "updates").apply {
                 mkdirs()
-                // Clean old cached APKs
-                listFiles()?.forEach { old -> if (old.name != release.apkName) old.delete() }
+                listFiles()?.forEach { old -> old.delete() }
             }
             val safeName = release.apkName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val targetFile = File(updatesDir, safeName)
 
-            val connection = (URL(release.apkDownloadUrl).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                instanceFollowRedirects = true
-                connectTimeout = 12000
-                readTimeout = 30000
-                setRequestProperty("User-Agent", "QuienEsMasProbable-Android")
-            }
+            val connection = openWithRedirects(
+                urlString = release.apkDownloadUrl,
+                accept = "application/octet-stream",
+                userAgent = "QuienEsMasProbable-Android",
+                connectTimeoutMs = 15000,
+                readTimeoutMs = 45000
+            )
 
             try {
                 val code = connection.responseCode
@@ -180,12 +178,68 @@ class GitHubUpdateManager(private val context: Context) {
                         output.flush()
                     }
                 }
+
+                // Basic integrity check: APK is a ZIP archive starting with 'PK' (0x50, 0x4B)
+                if (!targetFile.exists() || targetFile.length() < 100_000L || !isZipFile(targetFile)) {
+                    targetFile.delete()
+                    error("El archivo descargado no es un APK válido. Inténtalo de nuevo.")
+                }
+
                 onProgress(1f)
                 targetFile
             } finally {
                 connection.disconnect()
             }
         }
+    }
+
+    private fun openWithRedirects(
+        urlString: String,
+        accept: String,
+        userAgent: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+        maxRedirects: Int = 6
+    ): HttpURLConnection {
+        var currentUrl = urlString
+        repeat(maxRedirects + 1) {
+            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                setRequestProperty("Accept", accept)
+                setRequestProperty("User-Agent", userAgent)
+            }
+            val code = connection.responseCode
+            if (code in listOf(
+                    HttpURLConnection.HTTP_MOVED_PERM,
+                    HttpURLConnection.HTTP_MOVED_TEMP,
+                    HttpURLConnection.HTTP_SEE_OTHER,
+                    307,
+                    308
+                )
+            ) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) {
+                    error("Redirección sin destino (HTTP $code)")
+                }
+                currentUrl = URL(URL(currentUrl), location).toString()
+            } else {
+                return connection
+            }
+        }
+        error("Demasiadas redirecciones al conectar con GitHub")
+    }
+
+    private fun isZipFile(file: File): Boolean {
+        return runCatching {
+            file.inputStream().use { input ->
+                val header = ByteArray(2)
+                input.read(header) == 2 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()
+            }
+        }.getOrDefault(false)
     }
 
     fun canRequestPackageInstalls(): Boolean {

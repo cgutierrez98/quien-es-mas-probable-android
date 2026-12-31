@@ -96,7 +96,8 @@ jobs:
             Descarga el archivo **`.apk`** adjunto abajo e instálalo en tu móvil Android (puede que necesites permitir «instalar apps desconocidas» para tu navegador).
 
             ## Qué incluye esta versión
-            - 7 mazos temáticos + modo **Mezcla** (**630+ frases** originales en español).
+            - 7 mazos temáticos + modo **Mezcla** (**690 frases** originales en español, **150 en Picante +18**).
+            - Autoactualización desde GitHub Releases corregida con **firma permanente** (a partir de `v1.3.0` las actualizaciones se instalan encima sin conflictos de firma).
             - Tarjetas deslizables con animaciones fluidas, cuenta atrás **3-2-1**, vibración háptica y sonidos sutiles.
             - Favoritas, creación/edición de frases propias y guardado de progreso **100 % offline**.
           files: app/build/outputs/apk/release/*.apk

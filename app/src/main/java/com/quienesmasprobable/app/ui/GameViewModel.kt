@@ -39,6 +39,7 @@ data class AppUiState(
     val showSettingsSheet: Boolean = false,
     val updateStatus: UpdateStatus = UpdateStatus.Idle,
     val showUpdateDialog: Boolean = false,
+    val canInstallPackages: Boolean = true,
     val appVersionName: String = BuildConfig.VERSION_NAME
 ) {
     val library: LibraryState
@@ -76,7 +77,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             favoriteIds = favoriteIds,
             customPrompts = customPrompts,
             deckProgress = computeDeckProgress(customPrompts),
-            mixSelectedDecks = setOf(DeckId.CLASICO, DeckId.FIESTA)
+            mixSelectedDecks = setOf(DeckId.CLASICO, DeckId.FIESTA),
+            canInstallPackages = updateManager.canRequestPackageInstalls()
         )
 
         checkForUpdates(manual = false)
@@ -394,9 +396,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun checkForUpdates(manual: Boolean) {
-        if (_uiState.value.updateStatus is UpdateStatus.Checking ||
-            _uiState.value.updateStatus is UpdateStatus.Downloading
-        ) return
+        val currentStatus = _uiState.value.updateStatus
+        if (currentStatus is UpdateStatus.Checking || currentStatus is UpdateStatus.Downloading) return
+
+        // If a newer release is already known or ready to install, open its dialog directly
+        if (manual && (currentStatus is UpdateStatus.Available || currentStatus is UpdateStatus.ReadyToInstall)) {
+            feedback.onTap()
+            _uiState.update {
+                it.copy(
+                    showSettingsSheet = false,
+                    showUpdateDialog = true,
+                    canInstallPackages = updateManager.canRequestPackageInstalls()
+                )
+            }
+            return
+        }
 
         if (manual) {
             feedback.onTap()
@@ -410,7 +424,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update {
                         it.copy(
                             updateStatus = UpdateStatus.Available(release),
-                            showUpdateDialog = true
+                            showSettingsSheet = false,
+                            showUpdateDialog = true,
+                            canInstallPackages = updateManager.canRequestPackageInstalls()
                         )
                     }
                 } else {
@@ -436,42 +452,95 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startUpdateDownload() {
         val current = _uiState.value.updateStatus
-        val release = (current as? UpdateStatus.Available)?.release ?: return
+        val release = when (current) {
+            is UpdateStatus.Available -> current.release
+            is UpdateStatus.Error -> current.release
+            else -> null
+        } ?: return
+
         feedback.onTap()
-        _uiState.update { it.copy(updateStatus = UpdateStatus.Downloading(release, 0f)) }
+        _uiState.update {
+            it.copy(
+                updateStatus = UpdateStatus.Downloading(release, 0f),
+                showUpdateDialog = true
+            )
+        }
 
         viewModelScope.launch {
             val result = updateManager.downloadApk(release) { progress ->
                 _uiState.update { it.copy(updateStatus = UpdateStatus.Downloading(release, progress)) }
             }
             result.onSuccess { file ->
+                val canInstall = updateManager.canRequestPackageInstalls()
                 _uiState.update {
                     it.copy(
                         updateStatus = UpdateStatus.ReadyToInstall(release, file),
-                        showUpdateDialog = true
+                        showUpdateDialog = true,
+                        canInstallPackages = canInstall
                     )
                 }
-                if (updateManager.canRequestPackageInstalls()) {
-                    updateManager.launchInstaller(file)
+                if (canInstall) {
+                    val launched = updateManager.launchInstaller(file)
+                    if (!launched) {
+                        _uiState.update {
+                            it.copy(
+                                updateStatus = UpdateStatus.Error(
+                                    message = "No se pudo abrir el instalador de Android.",
+                                    release = release
+                                ),
+                                showUpdateDialog = true
+                            )
+                        }
+                    }
                 }
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
-                        updateStatus = UpdateStatus.Error(err.message ?: "Error al descargar la actualización"),
-                        showUpdateDialog = false
+                        updateStatus = UpdateStatus.Error(
+                            message = err.message ?: "Error al descargar la actualización",
+                            release = release
+                        ),
+                        showUpdateDialog = true
                     )
                 }
             }
         }
     }
 
+    fun retryUpdateAction() {
+        val current = _uiState.value.updateStatus
+        if (current is UpdateStatus.Error && current.release != null) {
+            startUpdateDownload()
+        } else {
+            checkForUpdates(manual = true)
+        }
+    }
+
     fun installDownloadedUpdate() {
         val ready = _uiState.value.updateStatus as? UpdateStatus.ReadyToInstall ?: return
-        if (updateManager.canRequestPackageInstalls()) {
-            updateManager.launchInstaller(ready.apkFile)
+        val canInstall = updateManager.canRequestPackageInstalls()
+        _uiState.update { it.copy(canInstallPackages = canInstall) }
+        if (canInstall) {
+            val launched = updateManager.launchInstaller(ready.apkFile)
+            if (!launched) {
+                _uiState.update {
+                    it.copy(
+                        updateStatus = UpdateStatus.Error(
+                            message = "No se pudo abrir el instalador de Android.",
+                            release = ready.release
+                        ),
+                        showUpdateDialog = true
+                    )
+                }
+            }
         } else {
             updateManager.openInstallPermissionSettings()
         }
+    }
+
+    fun refreshInstallPermission() {
+        val canInstall = updateManager.canRequestPackageInstalls()
+        _uiState.update { it.copy(canInstallPackages = canInstall) }
     }
 
     fun canRequestPackageInstalls(): Boolean = updateManager.canRequestPackageInstalls()

@@ -14,6 +14,7 @@ class PromptCatalogTest {
             val count = PromptCatalog.promptsFor(deck).size
             assertTrue("Deck ${deck.name} has only $count prompts", count >= 90)
         }
+        assertTrue(PromptCatalog.promptsFor(DeckId.PICANTE).size >= 150)
     }
 
     @Test

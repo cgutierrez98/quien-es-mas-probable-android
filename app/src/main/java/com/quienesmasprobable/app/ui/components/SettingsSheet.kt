@@ -147,6 +147,7 @@ fun SettingsSheet(
                         text = when (updateStatus) {
                             UpdateStatus.UpToDate -> "Ya tienes la última versión (v$appVersionName)"
                             is UpdateStatus.Available -> "Actualizar a ${updateStatus.release.tagName}"
+                            is UpdateStatus.ReadyToInstall -> "Instalar ${updateStatus.release.tagName}"
                             is UpdateStatus.Error -> "Reintentar búsqueda (v$appVersionName)"
                             else -> "Buscar actualizaciones (v$appVersionName)"
                         }

@@ -9,8 +9,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quienesmasprobable.app.ui.GameViewModel
 import com.quienesmasprobable.app.ui.components.SettingsSheet
@@ -29,6 +33,17 @@ class MainActivity : ComponentActivity() {
             QuienEsTheme {
                 val vm: GameViewModel = viewModel()
                 val uiState by vm.uiState.collectAsState()
+                val lifecycleOwner = LocalLifecycleOwner.current
+
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            vm.refreshInstallPermission()
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
 
                 BackHandler(enabled = uiState.screen != AppScreen.Home) {
                     vm.navigateHome()
@@ -112,8 +127,9 @@ class MainActivity : ComponentActivity() {
                     UpdateDialog(
                         status = uiState.updateStatus,
                         currentVersion = uiState.appVersionName,
-                        canInstallPackages = vm.canRequestPackageInstalls(),
+                        canInstallPackages = uiState.canInstallPackages,
                         onStartDownload = vm::startUpdateDownload,
+                        onRetry = vm::retryUpdateAction,
                         onInstallNow = vm::installDownloadedUpdate,
                         onOpenInstallPermission = vm::openInstallPermissionSettings,
                         onDismiss = vm::dismissUpdateDialog
